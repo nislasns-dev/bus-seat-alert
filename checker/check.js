@@ -2,7 +2,7 @@
 const { init } = require("./firebase");
 const txbus = require("./txbus");
 
-const { admin } = init();
+const { admin } = init({ required: false });
 const db = admin.firestore();
 const FieldValue = admin.firestore.FieldValue;
 const BOOKING_URL = "https://txbus.t-money.co.kr/main.do";

@@ -1,9 +1,15 @@
 const admin = require("firebase-admin");
 
-function init() {
+function init({ required = true } = {}) {
   const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
   if (!raw) {
-    console.error("FIREBASE_SERVICE_ACCOUNT 시크릿이 없어요. README의 설정 방법을 확인해 주세요.");
+    const msg = "FIREBASE_SERVICE_ACCOUNT 시크릿이 없어요. README의 설정 방법을 확인해 주세요.";
+    if (!required) {
+      // 설정 전에는 5분마다 실패 메일이 쌓이지 않게 조용히 건너뜀
+      console.log(`::notice::${msg} (설정 전이라 이번 확인은 건너뜀)`);
+      process.exit(0);
+    }
+    console.error(msg);
     process.exit(1);
   }
   let sa;
