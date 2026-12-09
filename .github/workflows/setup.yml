@@ -1,0 +1,22 @@
+name: Firebase 초기 설정
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [firestore.rules]
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: checker/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: checker
+      - run: node setup.js
+        working-directory: checker
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}

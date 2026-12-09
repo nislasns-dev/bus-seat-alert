@@ -1,0 +1,32 @@
+name: 터미널 목록 갱신
+on:
+  schedule:
+    - cron: "17 18 * * 0"   # 매주 월요일 새벽 3시 17분(KST)
+  workflow_dispatch:
+permissions:
+  contents: write
+  actions: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node checker/build-terminals.js
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        name: 바뀐 게 있거나 50일 넘게 커밋이 없으면 커밋 (예약 실행이 60일 무활동 시 꺼지는 것 방지)
+        run: |
+          last=$(git log -1 --format=%ct)
+          age=$(( ($(date +%s) - last) / 86400 ))
+          if [ -n "$(git status --porcelain web/data)" ] || [ "$age" -ge 50 ]; then
+            date -u +%FT%TZ > web/data/keepalive.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add web/data
+            git commit -m "터미널 목록 갱신"
+            git push
+            gh workflow run pages.yml   # 봇 커밋은 자동 배포를 안 일으켜서 직접 실행
+          fi

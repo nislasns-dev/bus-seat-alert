@@ -1,0 +1,13 @@
+{
+  "name": "bus-seat-alert-checker",
+  "private": true,
+  "scripts": {
+    "check": "node check.js",
+    "setup": "node setup.js",
+    "terminals": "node build-terminals.js"
+  },
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

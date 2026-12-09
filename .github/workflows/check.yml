@@ -1,0 +1,25 @@
+name: 잔여석 확인
+on:
+  schedule:
+    - cron: "*/5 * * * *"   # GitHub 최소 간격. 실제로는 몇 분씩 늦어질 수 있음
+  workflow_dispatch:
+concurrency:
+  group: check
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: checker/package-lock.json
+      - run: npm ci --no-audit --no-fund
+        working-directory: checker
+      - run: node check.js
+        working-directory: checker
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
