@@ -88,6 +88,11 @@
   .chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
   .chip { font-size: 13px; padding: 4px 9px; border-radius: 8px; background: var(--gray-soft); font-variant-numeric: tabular-nums; }
   .chip.open { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+  button.chip { border: 1px solid transparent; font: inherit; font-size: 13px; color: inherit; cursor: pointer; }
+  button.chip:disabled { cursor: default; }
+  .chip.picked { border-color: var(--brand); font-weight: 700; }
+  .hint { font-size: 13px; margin-bottom: 8px; }
+  .link { border: 0; background: none; padding: 0; font: inherit; color: var(--brand); font-weight: 600; text-decoration: underline; cursor: pointer; }
   .actions { display: flex; gap: 8px; }
   .ended { opacity: .6; }
   .empty { text-align: center; padding: 18px 0 6px; }
@@ -146,7 +151,7 @@
       </div>
     </div>
     <button class="btn block" id="registerBtn" disabled>알림 등록</button>
-    <p class="muted" style="margin:10px 0 0">이 시간대에 출발하는 버스 중 자리가 새로 나면 알려줘. 등록하고 몇 분 뒤부터 버스별 잔여석이 아래에 보여.</p>
+    <p class="muted" style="margin:10px 0 0">등록하고 몇 분 뒤 이 시간대 버스 목록이 아래에 뜨면, 알림 받을 버스만 눌러서 골라. 고른 버스만 보이고, 그 버스에 자리가 나면 알려줘.</p>
   </section>
 
   <section class="card">

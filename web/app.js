@@ -247,6 +247,7 @@ function ago(ts) {
 }
 
 let watches = [];
+const editing = new Set(); // 버스 고르는 중인 알림
 function renderWatches() {
   const box = $("watchList");
   if (!watches.length) {
@@ -258,16 +259,30 @@ function renderWatches() {
       const ended = w.endedReason === "departed";
       const need = w.minSeats || 1;
       const buses = w.buses || [];
-      const chips = buses.length
-        ? buses
-            .map((b) => {
-              const open = b.remain >= need;
-              return `<span class="chip${open ? " open" : ""}">${fmtTime(b.time)} ${esc(b.grade)} · ${b.remain > 0 ? b.remain + "석" : "매진"}</span>`;
-            })
-            .join("")
-        : w.lastCheckedAt
-          ? `<span class="muted">이 시간대에 예매 가능한 버스가 없어요</span>`
-          : "";
+      const picked = new Set(Array.isArray(w.picked) ? w.picked : []);
+      const isEditing = editing.has(id) || (!picked.size && !ended);
+      // 고른 버스가 있으면 그것만 보여주고 나머지는 숨김
+      const shown = isEditing ? buses : buses.filter((b) => picked.has(b.key));
+      const hidden = buses.length - shown.length;
+      const chips = shown
+        .map((b) => {
+          const open = b.remain >= need;
+          const sel = picked.has(b.key);
+          return `<button type="button" class="chip${open ? " open" : ""}${sel ? " picked" : ""}" data-key="${esc(b.key)}"${ended ? " disabled" : ""}>${sel ? "✓ " : ""}${fmtTime(b.time)} ${esc(b.grade)} · ${b.remain > 0 ? b.remain + "석" : "매진"}</button>`;
+        })
+        .join("");
+      let hint = "";
+      if (!buses.length) {
+        hint = w.lastCheckedAt ? "이 시간대에 예매 가능한 버스가 없어요" : "";
+      } else if (ended) {
+        hint = "";
+      } else if (isEditing && !picked.size) {
+        hint = `알림 받을 버스만 눌러서 골라줘. 안 고르면 이 시간대 ${buses.length}대 전부 알려줘.`;
+      } else if (isEditing) {
+        hint = `${picked.size}대 골랐어. <button type="button" class="link" data-act="done">완료</button>`;
+      } else {
+        hint = `고른 ${picked.size}대만 알려줘${hidden ? ` · 나머지 ${hidden}대 숨김` : ""} · <button type="button" class="link" data-act="edit">다시 고르기</button>`;
+      }
       const status = ended ? "출발 완료" : !w.active ? "일시정지" : w.lastError ? `⚠️ ${esc(w.lastError)}` : ago(w.lastCheckedAt);
       return `<div class="watch${ended || !w.active ? " ended" : ""}" data-id="${id}">
         <div class="head">
@@ -276,6 +291,7 @@ function renderWatches() {
         </div>
         <div class="muted">${fmtTime(w.from)} ~ ${fmtTime(w.until)} 출발</div>
         <div class="chips">${chips}</div>
+        ${hint ? `<div class="muted hint">${hint}</div>` : ""}
         <div class="head">
           <span class="muted">${status}${w.notifyCount ? ` · 알림 ${w.notifyCount}회` : ""}</span>
           <span class="actions">
@@ -289,12 +305,42 @@ function renderWatches() {
 }
 
 $("watchList").addEventListener("click", async (e) => {
+  const card = e.target.closest(".watch");
+  if (!card) return;
+  const id = card.dataset.id;
+  const item = watches.find((x) => x.id === id);
+
+  // 버스 칩 누르기 = 알림 받을 버스 고르기/빼기
+  const chip = e.target.closest("button.chip[data-key]");
+  if (chip) {
+    const key = chip.dataset.key;
+    const picked = new Set(Array.isArray(item.w.picked) ? item.w.picked : []);
+    if (picked.has(key)) picked.delete(key);
+    else picked.add(key);
+    editing.add(id);
+    item.w.picked = [...picked]; // 바로 화면에 반영
+    renderWatches();
+    try {
+      await updateDoc(doc(db, "watches", id), { picked: [...picked] });
+    } catch (err) {
+      toast("저장 실패: " + err.message);
+    }
+    return;
+  }
+
   const b = e.target.closest("button[data-act]");
   if (!b) return;
-  const id = b.closest(".watch").dataset.id;
-  const item = watches.find((x) => x.id === id);
+  const act = b.dataset.act;
+  if (act === "edit") {
+    editing.add(id);
+    return renderWatches();
+  }
+  if (act === "done") {
+    editing.delete(id);
+    return renderWatches();
+  }
   try {
-    if (b.dataset.act === "delete") await deleteDoc(doc(db, "watches", id));
+    if (act === "delete") await deleteDoc(doc(db, "watches", id));
     else await updateDoc(doc(db, "watches", id), { active: !item.w.active });
   } catch (err) {
     toast(err.message);

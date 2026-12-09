@@ -17,7 +17,9 @@ service cloud.firestore {
         && request.resource.data.date is string;
       allow update: if request.auth != null
         && resource.data.uid == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'minSeats']);
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active', 'minSeats', 'picked'])
+        && (!('picked' in request.resource.data)
+            || (request.resource.data.picked is list && request.resource.data.picked.size() <= 40));
     }
   }
 }

@@ -48,7 +48,10 @@ async function main() {
   const groups = new Map();
   for (const doc of snap.docs) {
     const w = doc.data();
-    if (w.date < today || (w.date === today && w.until <= hhmm)) {
+    // 버스를 골라뒀으면 그중 마지막 버스, 아니면 시간대 끝이 지나면 종료
+    const pickedTimes = (Array.isArray(w.picked) ? w.picked : []).map((k) => String(k).slice(0, 4)).sort();
+    const lastTime = pickedTimes.length ? pickedTimes.at(-1) : w.until;
+    if (w.date < today || (w.date === today && lastTime <= hhmm)) {
       await doc.ref.update({ active: false, endedReason: "departed" });
       continue;
     }
@@ -84,9 +87,12 @@ async function main() {
       const prevState = w.state || {};
       const state = {};
       const opened = [];
+      // 사용자가 고른 버스가 있으면 그 버스만 알림. 안 골랐으면 시간대 전체
+      const picked = Array.isArray(w.picked) && w.picked.length ? new Set(w.picked) : null;
       for (const b of inRange) {
         const remain = b.status === "open" ? b.remain : 0;
         state[b.key] = remain;
+        if (picked && !picked.has(b.key)) continue;
         const prev = prevState[b.key] ?? 0;
         if (remain >= need && prev < need) opened.push({ ...b, remain });
       }
