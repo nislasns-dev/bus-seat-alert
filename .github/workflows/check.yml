@@ -1,7 +1,7 @@
 name: 잔여석 확인
 on:
   schedule:
-    - cron: "*/5 * * * *"   # GitHub 최소 간격. 실제로는 몇 분씩 늦어질 수 있음
+    - cron: "2-59/5 * * * *"   # 5분마다(2,7,12분…). 정각은 GitHub가 붐벼서 살짝 비킴. 실제로는 몇 분씩 늦어질 수 있음
   workflow_dispatch:
 concurrency:
   group: check
